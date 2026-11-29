@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бриф проекта — cloud</title>
+<link rel="icon" href="assets/cloud-sign.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Бриф в мире «Прогноз»: светлое небо сверху, линейки вместо карточек, прогноз цены сбоку. */
+.brief-page .top { position: sticky; background: rgba(255, 255, 255, .96); border-bottom-color: var(--line); }
+.brief-page .top__inner { justify-content: space-between; }
+.brief-page .top .link-arrow { font-size: 15px; }
+.brief-page .top .link-arrow:hover svg { transform: translateX(-3px); }
+
+.brief-hero { position: relative; overflow: hidden; padding: clamp(48px, 7vw, 104px) 0 clamp(40px, 5vw, 72px); background: linear-gradient(200deg, var(--sky-2) 0%, var(--sky-1) 30%, #eef8fa 62%, #ffffff 100%); }
+.brief-hero .wrap { position: relative; }
+.brief-hero h1 { font-size: clamp(40px, 6vw, 84px); line-height: 1; letter-spacing: -0.04em; font-weight: 600; }
+.brief-hero p { margin-top: 18px; max-width: 46ch; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; font-weight: 200; }
+
+.brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: clamp(40px, 5vw, 80px); align-items: start; padding-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(72px, 8vw, 120px); }
+.brief { min-width: 0; max-width: 820px; }
+.hidden { display: none !important; }
+
+.part { padding: 36px 0 40px; border-top: 1px solid var(--line-strong); }
+.part:first-child { border-top: 0; padding-top: 0; }
+.part h2 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
+
+.group { margin-top: 26px; }
+.group .q { margin-bottom: 10px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+label.opt {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 11px 14px;
+  background: var(--tint); font-size: 15px; line-height: 1.3; cursor: pointer; user-select: none;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  transition: background .2s var(--ease);
+}
+label.opt input { position: absolute; opacity: 0; pointer-events: none; }
+label.opt::before { content: ""; flex: none; width: 16px; height: 16px; border: 1.5px solid #8b8f95; border-radius: 3px; background: #fff; transition: background .2s var(--ease), border-color .2s var(--ease); }
+label.opt:has(input[type="radio"])::before { border-radius: 50%; }
+label.opt:hover { background: #d9eef3; }
+label.opt:has(input:checked) { background: var(--blue); }
+label.opt:has(input:checked)::before { background: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 3px #fff; }
+label.opt:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--ink); }
+.svc .opts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
+.svc label.opt { min-height: 64px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+
+.brief .field { margin-top: 20px; }
+.brief .field > span { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.brief input[type="text"], .brief textarea {
+  width: 100%; border: 1px solid var(--line-strong); background: #fbfdfe; border-radius: 12px;
+  padding: 14px 16px; font-size: 17px; line-height: 1.4; transition: border-color .2s var(--ease), background .2s var(--ease);
+}
+.brief textarea { min-height: 104px; resize: vertical; }
+.brief input[type="text"]::placeholder, .brief textarea::placeholder { color: #686c72; }
+.brief input[type="text"]:hover, .brief textarea:hover { border-color: var(--grey); }
+.brief input[type="text"]:focus, .brief textarea:focus { outline: none; border-color: var(--blue); background: #f3fafc; }
+.brief input[type="file"] { display: block; width: 100%; border: 0; padding: 0; background: none; font-size: 15px; color: var(--ink-2); }
+.brief label.field { display: block; }
+.brief input[type="file"]::file-selector-button { margin-right: 14px; height: 42px; padding: 0 16px; border: 0; background: var(--tint); font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); }
+.note { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+/* Разделы услуг — строки с круглым переключателем, как на главной */
+.brief > details:not(.sub-d) { border-top: 1px solid var(--line-strong); }
+.brief > details:not(.sub-d) > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 0; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
+.brief summary::-webkit-details-marker { display: none; }
+.brief > details:not(.sub-d) > summary::after { content: ""; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%23141518' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat; transition: background-color .25s var(--ease), border-color .25s var(--ease), transform .35s var(--ease); }
+.brief > details:not(.sub-d) > summary:hover::after { border-color: var(--blue); }
+.brief > details:not(.sub-d)[open] > summary::after { background-color: var(--blue); border-color: var(--blue); transform: rotate(45deg); }
+.brief > details:not(.sub-d) > .inner { padding-bottom: 40px; }
+.brief > details:not(.sub-d) > .inner > .group:first-child { margin-top: 0; }
+
+details.sub-d { margin-top: 22px; }
+details.sub-d > summary { list-style: none; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 16px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--line-strong); }
+details.sub-d > summary::after { content: ""; width: 14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%23141518' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px no-repeat; transition: transform .3s var(--ease); }
+details.sub-d[open] > summary::after { transform: rotate(45deg); }
+details.sub-d > .inner { padding: 6px 0 4px 18px; border-left: 1px solid var(--line); margin-top: 14px; }
+.rush-d ul { margin-top: 4px; }
+.rush-d li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.rush-d li:first-child { border-top: 0; }
+
+/* Расчёт */
+.promo { display: flex; gap: 8px; margin-top: 20px; }
+.promo input { flex: 1; text-transform: uppercase; }
+.btn--quiet { background: var(--tint); }
+.btn--quiet:hover { background: #d9eef3; }
+#calc-rows { margin-top: 18px; border-top: 1px solid var(--line-strong); }
+.calc-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.calc-row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#calc-rows > .note { padding: 14px 0; margin: 0; border-bottom: 1px solid var(--line); }
+.calc-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 18px; }
+.calc-total span:first-child { font-size: 18px; font-weight: 600; }
+#calc-total { font-size: clamp(40px, 4.4vw, 64px); line-height: 1; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 28px; border-top: 1px solid var(--line-strong); }
+.actions .btn:first-child { margin-right: 12px; }
+.send-status:empty { display: none; }
+.send-status { font-size: 15px; color: var(--blue-ink); font-weight: 500; }
+#out { display: block; width: 100%; min-height: 240px; margin-top: 16px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 16px; font: 15px/1.55 Montserrat, sans-serif; background: #fbfdfe; }
+
+/* Прогноз по брифу: колонка справа, на телефоне — полоса снизу */
+.side { position: sticky; top: calc(var(--header) + 28px); padding-top: 22px; border-top: 1px solid var(--line-strong); }
+.side .track { height: 3px; background: var(--line); }
+.side .fill { height: 100%; width: 0; background: var(--blue); transition: width .35s var(--ease); }
+.side__label { margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.side__sum { margin-top: 26px; font-size: clamp(36px, 3.4vw, 52px); line-height: 1; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.side__note { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.side .btn { margin-top: 22px; width: 100%; }
+
+.brief-page .footer { padding-bottom: 40px; }
+
+@media (max-width: 1100px) {
+  .brief-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+}
+@media (max-width: 860px) {
+  .brief-layout { grid-template-columns: 1fr; padding-bottom: 120px; }
+  .side { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; top: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line-strong); box-shadow: 0 -12px 30px -24px rgba(16, 58, 72, .45); }
+  .side .track { position: absolute; left: 0; right: 0; top: -1px; }
+  .side__label { margin: 0; grid-column: 1; grid-row: 2; font-size: 13px; }
+  .side__sum { margin: 0; grid-column: 1; grid-row: 1; font-size: 28px; }
+  .side__note { display: none; }
+  .side .btn { margin: 0; width: auto; grid-column: 2; grid-row: 1 / span 2; height: 46px; padding: 0 18px; font-size: 15px; }
+}
+@media (max-width: 560px) {
+  .svc .opts { grid-template-columns: 1fr; }
+  .opts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .promo { flex-wrap: wrap; }
+  .promo .btn { flex: 1 1 100%; }
+  .calc-row { font-size: 15px; }
+  .actions .btn { flex: 1 1 100%; margin-right: 0 !important; }
+}
+</style>
+</head>
+<body class="brief-page" id="top">
+<a class="skip" href="#brief">К брифу</a>
+
+<header class="top">
+  <div class="wrap top__inner">
+    <a class="logo" href="#top" aria-label="cloud, к началу"><svg aria-hidden="true" focusable="false" viewBox="0 0 5969.67 696.929" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<path d="M0 348.466C0 397.885 15.2056 428.296 54.4869 463.776L257.229 642.442C296.51 677.922 335.791 696.929 395.347 696.929H1064.39V557.544H245.824C195.139 557.544 152.056 516.996 152.056 466.31V230.623C152.056 179.937 195.139 139.389 245.824 139.389H818.57C869.256 139.389 912.338 179.937 912.338 230.623V418.159H1064.39V348.466C1064.39 299.048 1049.19 268.637 1009.91 233.157L807.166 54.4907C767.885 19.0109 728.603 0.00384521 669.048 0.00384521H395.347C335.791 0.00384521 296.51 20.278 257.229 54.4907L54.4869 233.157C15.2056 267.37 0 299.048 0 348.466Z" fill="currentColor"/>
+<path d="M1588.38 696.929V557.544H1378.04C1327.35 557.544 1284.27 516.996 1284.27 466.31V0.00384521H1132.21V316.788C1132.21 376.343 1151.22 414.357 1186.7 454.906L1376.77 642.442C1417.32 677.922 1455.33 696.929 1514.89 696.929H1588.38Z" fill="currentColor"/>
+<path d="M1656.2 348.466C1656.2 397.885 1671.41 428.296 1710.69 463.776L1913.43 642.442C1952.71 677.922 1991.99 696.929 2051.55 696.929L2912.57 696.925H3049.42C3108.98 696.925 3148.26 677.918 3187.54 642.438L3390.28 463.772C3429.56 428.292 3444.77 397.881 3444.77 348.463C3444.77 299.044 3429.56 268.633 3390.28 233.153L3187.54 54.4868C3148.26 19.007 3108.98 0 3049.42 0H2912.57L2051.55 0.00400132C1991.99 0.00400132 1952.71 20.2782 1913.43 54.4909L1710.69 233.157C1671.41 267.37 1656.2 299.048 1656.2 348.466ZM1808.26 466.31V230.623C1808.26 179.937 1851.34 139.389 1902.02 139.389L2912.57 139.385H3198.94C3249.63 139.385 3292.71 179.933 3292.71 230.619V466.306C3292.71 516.992 3249.63 557.54 3198.94 557.54H2912.57L1902.02 557.544C1851.34 557.544 1808.26 516.995 1808.26 466.31Z" fill="currentColor"/>
+<path d="M4424.92 0.00384521V466.31C4424.92 516.996 4381.84 557.544 4331.16 557.544H3758.41C3707.72 557.544 3664.64 516.996 3664.64 466.31V0.00384521H3512.59V316.788C3512.59 376.343 3529.06 416.892 3567.07 454.906L3757.14 642.442C3795.16 680.456 3835.71 696.929 3895.26 696.929H4194.3C4253.86 696.929 4294.41 680.456 4332.42 642.442L4424.92 551.208V696.929H4576.98V0.00384521H4424.92Z" fill="currentColor"/>
+<path d="M5557.14 0.00384521V139.389H5040.14C4980.59 139.389 4941.31 158.396 4902.03 193.876L4699.29 372.542C4660 408.022 4644.8 438.433 4644.8 487.851V696.929H5326.52C5386.07 696.929 5424.09 677.922 5464.64 642.442L5557.14 551.208V696.929H5709.19V0.00384521H5557.14ZM5557.14 466.31C5557.14 516.996 5514.05 557.544 5463.37 557.544H4796.85V370.008C4796.85 319.322 4839.94 278.774 4890.62 278.774H5557.14V466.31Z" fill="currentColor"/>
+<path d="M5969.67 600.6C5969.67 627.257 5960.28 649.976 5941.5 668.757C5922.72 687.538 5900 696.929 5873.34 696.929C5846.68 696.929 5823.96 687.538 5805.18 668.757C5786.4 649.976 5777.01 627.257 5777.01 600.6C5777.01 573.943 5786.4 551.223 5805.18 532.442C5823.96 513.661 5846.68 504.271 5873.34 504.271C5900.3 504.271 5923.02 513.661 5941.5 532.442C5960.28 550.921 5969.67 573.64 5969.67 600.6ZM5931.96 659.67C5948.31 643.312 5956.49 623.622 5956.49 600.6C5956.49 577.578 5948.31 558.039 5931.96 541.984C5915.9 525.627 5896.36 517.448 5873.34 517.448C5850.02 517.448 5830.17 525.627 5813.82 541.984C5797.76 558.039 5789.73 577.578 5789.73 600.6C5789.73 623.622 5797.91 643.312 5814.27 659.67C5830.63 676.027 5850.32 684.206 5873.34 684.206C5896.36 684.206 5915.9 676.027 5931.96 659.67ZM5917.87 656.034H5899.69L5871.07 612.414H5851.08V656.034H5836.54V545.619H5881.52C5891.21 545.619 5899.39 548.8 5906.06 555.161C5913.02 561.22 5916.51 569.247 5916.51 579.244C5916.51 589.846 5913.02 598.025 5906.06 603.78C5899.39 609.233 5893.48 611.959 5888.34 611.959L5917.87 656.034ZM5901.51 579.244C5901.51 573.488 5899.39 568.641 5895.15 564.703C5891.21 560.463 5886.67 558.342 5881.52 558.342H5851.08V599.237H5881.52C5886.37 599.237 5890.91 597.268 5895.15 593.33C5899.39 589.392 5901.51 584.696 5901.51 579.244Z" fill="currentColor"/>
+</g>
+</svg></a>
+  </div>
+</header>
+
+<section class="brief-hero" aria-labelledby="brief-title">
+  <svg class="isobars" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <path d="M1090 230c90-6 190 30 210 104s-60 140-170 150-220-34-232-110 102-138 192-144z"/>
+    <path d="M1080 160c140-10 290 50 310 160s-90 210-250 224-330-48-346-160 146-214 286-224z"/>
+    <path d="M1066 86c190-14 390 70 414 216s-120 290-330 310-440-62-462-212 188-300 378-314z"/>
+    <path d="M1040 4c250-18 500 92 528 282s-150 380-420 404-560-80-588-276 230-392 480-410z"/>
+  </svg>
+  <div class="wrap">
+    <h1 id="brief-title">Бриф проекта</h1>
+    <p>Отмечайте подходящие варианты, это займёт 3–5 минут. Разделы открываются только для выбранных услуг, а&nbsp;прогноз цены считается сразу.</p>
+  </div>
+</section>
+
+<div class="wrap brief-layout">
+<main class="brief" id="brief">
+
+  <!-- Общее -->
+  <section class="part" data-card="general">
+    <h2>Контакты</h2>
+    <label class="field"><span>Имя или компания</span><input type="text" class="txt" data-title="Имя или компания" autocomplete="organization"></label>
+    <label class="field"><span>Контакт (Telegram или телефон)</span><input type="text" class="txt" data-title="Контакт" autocomplete="tel" placeholder="@username или +7…"></label>
+
+    <div class="group" data-title="Когда нужен результат (при срочности добавляется доплата)" data-type="radio" data-name="deadline" data-options="месяц и больше|2–4 недели|1 неделя (+20%)|3–5 дней (+30%)|1–2 дня (+50%)|пока не знаю"></div>
+
+    <details class="sub-d rush-d">
+      <summary>Что означают проценты в сроках</summary>
+      <div class="inner">
+      <ul>
+        <li><b>2–4 недели и больше, без доплаты.</b> Обычный график. Мы спокойно планируем работу и проверяем результат.</li>
+        <li><b>1 неделя, +20%.</b> Ваш проект ставится в приоритет. Мы перестраиваем график, поэтому часть других задач сдвигается.</li>
+        <li><b>3–5 дней, +30%.</b> Работа идёт вне обычного графика: дополнительные часы и срочные согласования. Выше риск ошибок, поэтому правок меньше.</li>
+        <li><b>1–2 дня, +50%.</b> Максимальный приоритет: сверхурочная работа, подключение дополнительных исполнителей. Глубокие правки не входят.</li>
+      </ul>
+      <p class="note">Доплата нужна, потому что срочная работа занимает больше времени команды и сдвигает другие проекты. Доплата считается от базовой стоимости и указывается в КП отдельной строкой.</p>
+      </div>
+    </details>
+
+    <div class="group" data-title="Бюджет" data-type="radio" data-name="budget" data-options="до 50 000 ₽|50 000–100 000 ₽|100 000–200 000 ₽|больше 200 000 ₽|пока не знаю"></div>
+    <div class="group" data-title="Кто решает" data-type="radio" data-name="decider" data-options="я сам|вместе с партнёром|нужно согласование"></div>
+  </section>
+
+  <!-- Выбор услуг -->
+  <section class="part svc" data-card="services">
+    <h2>Какие услуги нужны?</h2>
+    <div class="opts">
+      <label class="opt"><input type="checkbox" name="svc" value="lp"><span>Одностраничный сайт</span></label>
+      <label class="opt"><input type="checkbox" name="svc" value="bot"><span>Telegram-бот</span></label>
+      <label class="opt"><input type="checkbox" name="svc" value="brand"><span>Айдентика и брендинг</span></label>
+    </div>
+  </section>
+
+  <!-- Лендинг -->
+  <details id="sec-lp" class="hidden" data-section="Одностраничный сайт">
+    <summary>Одностраничный сайт</summary>
+    <div class="inner">
+      <div class="group" data-title="Цель сайта" data-type="checkbox" data-name="lp_goal" data-options="заявки|продажа|запись|подписка|другое"></div>
+      <div class="group" data-title="Блоки страницы (6 блоков включены в цену, каждый следующий — доплата)" data-type="checkbox" data-name="lp_blocks" data-options="первый экран|проблема и решение|что входит|как это работает|кейсы или отзывы|цены|FAQ|форма заявки|контакты|о компании или команде|портфолио или галерея|видео|квиз или калькулятор|карта и адрес"></div>
+      <div class="group" data-title="Материалы" data-type="checkbox" data-name="lp_mat" data-options="логотип есть|фото есть|тексты готовы|отзывы есть|юр. документы есть|нужна помощь с текстами и фото"></div>
+      <!-- Появляется, если логотип уже есть -->
+      <div class="field hidden" data-when="lp_mat=логотип есть">
+        <span>Файлы логотипа (SVG, PNG, PDF, AI, EPS)</span>
+        <input type="file" class="file" multiple accept=".svg,.png,.jpg,.jpeg,.pdf,.ai,.eps,.cdr" data-title="Файлы логотипа (сайт)">
+        <p class="note">Выбранные файлы остаются на вашем устройстве. Сами файлы отправьте нам в Telegram или на почту, в ответах сохранятся только их имена.</p>
+      </div>
+
+      <div class="group" data-title="Дизайн страницы" data-type="radio" data-name="lp_design" data-options="адаптировать шаблон под бренд|авторский дизайн с анимациями|пока не знаю"></div>
+      <div class="group" data-title="Дополнительно" data-type="checkbox" data-name="lp_extra" data-options="нужна аналитика|связка с ботом"></div>
+
+      <div class="group" data-title="Домен" data-type="radio" data-name="lp_domain" data-options="есть|нужно купить|пока не знаю"></div>
+      <div class="group" data-title="Хостинг (где будет лежать сайт)" data-type="radio" data-name="lp_host" data-options="есть|нужно подключить|пока не знаю"></div>
+      <div class="group" data-title="Языки сайта (русский включён)" data-type="checkbox" data-name="lp_lang" data-options="английский|другой язык"></div>
+    </div>
+  </details>
+
+  <!-- Бот -->
+  <details id="sec-bot" class="hidden" data-section="Telegram-бот">
+    <summary>Telegram-бот</summary>
+    <div class="inner">
+      <div class="group" data-title="Главная задача" data-type="radio" data-name="bot_goal" data-options="записи|заявки|продажи|консультации|рассылка|приём оплаты"></div>
+      <div class="group" data-title="Сценарии" data-type="checkbox" data-name="bot_scen" data-options="приветствие и меню|FAQ|сбор заявки|запись на услугу|личный кабинет|рассылки"></div>
+      <div class="group" data-title="Куда попадают заявки" data-type="checkbox" data-name="bot_crm" data-options="Google Sheets|amoCRM|Bitrix24|Telegram-чат|другое"></div>
+      <div class="group" data-title="Тексты для бота" data-type="radio" data-name="bot_text" data-options="пишем вы|пока не знаю"></div>
+      <div class="group" data-title="Токен бота" data-type="radio" data-name="bot_token" data-options="создам сам и передам|нужна инструкция|пока не знаю"></div>
+
+      <div class="group" data-title="Хостинг бота (где будет работать)" data-type="radio" data-name="bot_host" data-options="есть|нужно подключить|пока не знаю"></div>
+      <div class="group" data-title="Языки бота (первый язык включён, каждый следующий — доплата)" data-type="checkbox" data-name="bot_lang" data-options="русский|английский|корейский|другой язык"></div>
+    </div>
+  </details>
+
+  <!-- Айдентика и брендинг -->
+  <details id="sec-brand" class="hidden" data-section="Айдентика и брендинг">
+    <summary>Айдентика и брендинг</summary>
+    <div class="inner">
+
+      <div class="group" data-title="Логотип" data-type="radio" data-name="br_logo" data-options="нет|есть, нужен редизайн|есть, нужна доработка"></div>
+
+      <!-- Появляется, если логотип уже есть -->
+      <div class="field hidden" data-when="br_logo=есть, нужен редизайн||br_logo=есть, нужна доработка">
+        <span>Файлы логотипа (SVG, PNG, PDF, AI, EPS)</span>
+        <input type="file" class="file" multiple accept=".svg,.png,.jpg,.jpeg,.pdf,.ai,.eps,.cdr" data-title="Файлы логотипа">
+        <p class="note">Выбранные файлы остаются на вашем устройстве. Сами файлы отправьте нам в Telegram или на почту, в ответах сохранятся только их имена.</p>
+      </div>
+
+      <!-- Появляется, если логотип нужно переделать или доработать -->
+      <div class="field hidden" data-when="br_logo=есть, нужен редизайн||br_logo=есть, нужна доработка">
+        <span>Что именно доработать или переделать в логотипе</span>
+        <textarea class="txt" data-title="Что доработать в логотипе" placeholder="Например: сделать проще, поменять цвет, убрать текст, сохранить знак"></textarea>
+      </div>
+
+      <div class="group" data-title="Стиль" data-type="checkbox" data-name="br_style" data-options="минимализм|классика|ретро|технологичный|яркий|премиум"></div>
+
+      <div class="group" data-title="Носители (логотип входит в базу, остальные оплачиваются отдельно)" data-type="checkbox" data-name="br_media" data-options="логотип и варианты|визитки|бланки|соцсети|упаковка|вывеска или стенд|одежда|презентация|меню|3D-мокапы"></div>
+
+      <!-- Появляется при выборе «соцсети» -->
+      <div class="group hidden" data-when="br_media=соцсети" data-title="Соцсети, для которых нужен дизайн" data-type="checkbox" data-name="br_social" data-options="Instagram|Telegram|VK|YouTube|TikTok|Pinterest|Прочее"></div>
+
+      <!-- Появляется при выборе «одежда» -->
+      <div class="group hidden" data-when="br_media=одежда" data-title="Принт на одежде" data-type="radio" data-name="br_print" data-options="есть готовый, загружу файл|нужна идея принта|без принта"></div>
+      <div class="field hidden" data-when="br_print=есть готовый, загружу файл">
+        <span>Файл принта (PNG, SVG, PDF, AI)</span>
+        <input type="file" class="file" multiple accept=".svg,.png,.jpg,.jpeg,.pdf,.ai,.eps" data-title="Файлы принта">
+      </div>
+      <div class="field hidden" data-when="br_print=нужна идея принта">
+        <span>Идея принта (тема, образ, стиль, пожелания)</span>
+        <textarea class="txt" data-title="Идея принта"></textarea>
+      </div>
+
+      <!-- Появляется при выборе «меню» -->
+      <details id="menu-block" class="sub-d hidden" data-when="br_media=меню">
+        <summary>Меню</summary>
+        <div class="inner">
+          <div class="group" data-title="Меню: формат" data-type="checkbox" data-name="br_menu_format" data-options="печатное|цифровое с QR|PDF|на сайте (отдельная смета)"></div>
+          <div class="group" data-title="Меню: страниц" data-type="radio" data-name="br_menu_pages" data-options="1|2|3 и больше|пока не знаю"></div>
+          <div class="group" data-title="Меню: фото блюд" data-type="radio" data-name="br_menu_photo" data-options="есть, от 2000 px|нужна съёмка|нужны стоки|без фото"></div>
+        </div>
+      </details>
+
+      <details id="mockup-block" class="sub-d hidden" data-when="br_media=3D-мокапы">
+      <summary>3D-мокапы</summary>
+      <div class="inner">
+        <div class="group" data-title="Что показываем" data-type="checkbox" data-name="mk_obj" data-options="упаковка|одежда|вывеска или стенд|сувенир"></div>
+
+        <!-- Появляется при выборе «одежда» -->
+        <div class="group hidden" data-when="mk_obj=одежда" data-title="Принт на одежде" data-type="radio" data-name="mk_print" data-options="есть готовый, загружу файл|нужна идея принта|без принта"></div>
+        <div class="field hidden" data-when="mk_print=есть готовый, загружу файл">
+          <span>Файл принта (PNG, SVG, PDF, AI)</span>
+          <input type="file" class="file" multiple accept=".svg,.png,.jpg,.jpeg,.pdf,.ai,.eps" data-title="Файлы принта (мокап)">
+        </div>
+        <div class="field hidden" data-when="mk_print=нужна идея принта">
+          <span>Идея принта (тема, образ, стиль, пожелания)</span>
+          <textarea class="txt" data-title="Идея принта (мокап)"></textarea>
+        </div>
+
+        <div class="group" data-title="Сколько изображений" data-type="radio" data-name="mk_count" data-options="до 5|5–10|больше 10|пока не знаю"></div>
+        <div class="group" data-title="Материалы" data-type="checkbox" data-name="mk_mat" data-options="логотип в векторе|макет принта|размеры|образец ткани|фото объекта|эскиз|ничего"></div>
+        <!-- Появляется, если логотип в векторе есть -->
+        <div class="field hidden" data-when="mk_mat=логотип в векторе">
+          <span>Файлы логотипа (SVG, PDF, AI, EPS)</span>
+          <input type="file" class="file" multiple accept=".svg,.png,.jpg,.jpeg,.pdf,.ai,.eps,.cdr" data-title="Файлы логотипа (мокап)">
+          <p class="note">Выбранные файлы остаются на вашем устройстве. Сами файлы отправьте нам в Telegram или на почту, в ответах сохранятся только их имена.</p>
+        </div>
+
+        <div class="group" data-title="Формат" data-type="checkbox" data-name="mk_format" data-options="PNG 4K|PNG 2K с прозрачным фоном|короткая анимация|исходные сцены"></div>
+        <div class="group" data-title="Модель одежды" data-type="radio" data-name="mk_model" data-options="есть|нужна разработка|не нужна"></div>
+      </div>
+      </details>
+
+      <div class="group" data-title="Цвета и шрифты" data-type="radio" data-name="br_colors" data-options="есть фирменные|нужно подобрать"></div>
+      <div class="group" data-title="Товарный знак" data-type="radio" data-name="br_tm" data-options="проверю сам|хочу рекомендацию|пока не знаю"></div>
+    </div>
+  </details>
+
+  <section class="part" data-card="calc">
+    <h2>Ориентировочная стоимость</h2>
+    <div class="promo">
+      <input type="text" id="promo" placeholder="Промокод" autocomplete="off" aria-label="Промокод">
+      <button class="btn btn--quiet" id="btnPromo" type="button">Применить</button>
+    </div>
+    <p class="note" id="promo-msg"></p>
+    <div id="calc-rows"></div>
+    <div class="calc-total"><span>Итого</span><span id="calc-total">—</span></div>
+    <p class="note">Это ориентир, а не коммерческое предложение. Точная смета — после брифа, с учётом объёма правок, интеграций и сроков. Скидка первым клиентам действует в обмен на согласие на кейс и отзыв. Суммарная скидка не больше 30%. Домен и хостинг указаны ориентировочно за первый год, точную стоимость уточним у провайдера.</p>
+  </section>
+
+  <section class="part" data-card="comments">
+    <h2>Комментарий</h2>
+    <textarea class="txt" data-title="Комментарий" placeholder="Всё, что не вошло в вопросы"></textarea>
+  </section>
+
+  <div class="actions" id="send">
+    <button class="btn" id="btnSend" type="button">Собрать бриф</button>
+    <button class="btn btn--quiet" id="btnBuild" type="button">Показать ответы</button>
+    <button class="btn btn--quiet" id="btnCopy" type="button">Скопировать</button>
+    <button class="btn btn--quiet" id="btnDownload" type="button">Скачать .txt</button>
+  </div>
+  <p class="note send-status" id="send-status" role="status" aria-live="polite"></p>
+  <textarea id="out" class="hidden" readonly></textarea>
+  <p class="note">Ответы остаются на вашем устройстве, пока вы сами не отправите их нам.</p>
+</main>
+
+<aside class="side" aria-label="Прогноз по брифу">
+  <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+  <p class="side__label" id="label">Заполнено 0 из 0</p>
+  <p class="side__sum" id="side-total" aria-live="polite">—</p>
+  <p class="side__note">Ориентир по выбранным опциям, со скидкой первым клиентам.</p>
+  <a class="btn" href="#send">К отправке <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+</aside>
+</div>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p class="footer__copy">© cloud, <span id="year">2026</span></p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="pricing.js"></script>
+<script src="send-lead.js"></script>
+<script>
+// 1. Рендер вариантов ответа из data-атрибутов
+document.querySelectorAll('.group').forEach(g => {
+  const type = g.dataset.type;
+  const name = g.dataset.name;
+  const opts = g.dataset.options.split('|');
+  g.innerHTML = '<div class="q">' + g.dataset.title + '</div><div class="opts">' +
+    opts.map(o => '<label class="opt"><input type="' + type + '" name="' + name + '" value="' + o + '"><span>' + o + '</span></label>').join('') +
+    '</div>';
+});
+
+// 2. Показ разделов услуг: раскрываем сразу при выборе
+const sectionMap = { lp: 'sec-lp', bot: 'sec-bot', brand: 'sec-brand' };
+document.querySelectorAll('input[name="svc"]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    const sec = document.getElementById(sectionMap[cb.value]);
+    sec.classList.toggle('hidden', !cb.checked);
+    if (cb.checked) sec.open = true;
+  });
+});
+
+// 3. Условные блоки: data-when="имя=значение" (несколько правил через ||)
+function isChecked(name, value) {
+  return [...document.querySelectorAll('input[name]')].some(i => i.name === name && i.value === value && i.checked);
+}
+function refreshConditions() {
+  document.querySelectorAll('[data-when]').forEach(el => {
+    const on = el.dataset.when.split('||').some(rule => {
+      const i = rule.indexOf('=');
+      return isChecked(rule.slice(0, i), rule.slice(i + 1));
+    });
+    const was = el.dataset.on === '1';
+    el.classList.toggle('hidden', !on);
+    el.dataset.on = on ? '1' : '0';
+    if (on && !was && el.tagName === 'DETAILS') el.open = true;
+  });
+}
+
+// 4. Прогресс: считаем видимые вопросы
+function isHidden(el) {
+  return !!el.closest('.hidden');
+}
+function visibleGroups() {
+  return [...document.querySelectorAll('.group')].filter(g => !isHidden(g));
+}
+function updateProgress() {
+  const groups = visibleGroups();
+  const answered = groups.filter(g => g.querySelector('input:checked')).length;
+  const texts = [...document.querySelectorAll('.txt')].filter(t => !isHidden(t));
+  const textsDone = texts.filter(t => t.value.trim()).length;
+  const total = groups.length + texts.length;
+  const done = answered + textsDone;
+  document.getElementById('fill').style.width = total ? (done / total * 100) + '%' : '0%';
+  document.getElementById('label').textContent = 'Заполнено ' + done + ' из ' + total;
+}
+document.addEventListener('change', () => { refreshConditions(); updateProgress(); calcPrice(); });
+document.addEventListener('input', updateProgress);
+
+// 5. Сборка текста ответов
+function buildText() {
+  const lines = ['БРИФ ПРОЕКТА', ''];
+  const services = [...document.querySelectorAll('input[name="svc"]:checked')].map(cb => cb.parentElement.textContent.trim());
+  lines.push('Услуги: ' + (services.join(', ') || 'не выбрано'));
+  lines.push('Ориентир стоимости: ' + document.getElementById('calc-total').textContent);
+  if (promoApplied) lines.push('Промокод: ' + promoApplied);
+  lines.push('');
+  document.querySelectorAll('.txt').forEach(t => {
+    if (isHidden(t)) return;
+    if (t.value.trim()) lines.push(t.dataset.title + ': ' + t.value.trim());
+  });
+  document.querySelectorAll('input[type=file]').forEach(f => {
+    if (isHidden(f) || !f.files.length) return;
+    lines.push(f.dataset.title + ' (имена файлов): ' + [...f.files].map(x => x.name).join(', '));
+  });
+  visibleGroups().forEach(g => {
+    const vals = [...g.querySelectorAll('input:checked')].map(i => i.value);
+    if (vals.length) lines.push(g.dataset.title + ': ' + vals.join(', '));
+  });
+  return lines.join('\n');
+}
+
+// Те же ответы, что в buildText, но парами [вопрос, ответ]: из них бот рисует таблицу в PDF.
+function collectPairs() {
+  const pairs = [];
+  const skip = ['Имя или компания', 'Контакт', 'Комментарий'];
+  if (promoApplied) pairs.push(['Промокод', promoApplied]);
+  document.querySelectorAll('.txt').forEach(t => {
+    if (isHidden(t) || skip.includes(t.dataset.title)) return;
+    if (t.value.trim()) pairs.push([t.dataset.title, t.value.trim()]);
+  });
+  document.querySelectorAll('input[type=file]').forEach(f => {
+    if (isHidden(f) || !f.files.length) return;
+    pairs.push([f.dataset.title + ' (имена файлов)', [...f.files].map(x => x.name).join(', ')]);
+  });
+  visibleGroups().forEach(g => {
+    const vals = [...g.querySelectorAll('input:checked')].map(i => i.value);
+    if (vals.length) pairs.push([g.dataset.title, vals.join(', ')]);
+  });
+  return pairs;
+}
+
+// Строки расчёта с экрана: PDF покажет ровно ту смету, которую видел клиент (с промокодом и лимитами скидок).
+function collectCalc() {
+  return [...document.querySelectorAll('#calc-rows .calc-row')]
+    .map(r => [r.children[0].textContent.trim(), (r.children[1].textContent || '').trim()])
+    .filter(([label, amount]) => label && amount);
+}
+
+const out = document.getElementById('out');
+document.getElementById('btnBuild').addEventListener('click', () => {
+  out.value = buildText();
+  out.classList.remove('hidden');
+});
+
+document.getElementById('btnCopy').addEventListener('click', async () => {
+  const text = buildText();
+  out.value = text;
+  out.classList.remove('hidden');
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Ответы скопированы');
+  } catch (e) {
+    out.select();
+    try { document.execCommand('copy'); alert('Ответы скопированы'); }
+    catch (err) { alert('Выделите текст ниже и скопируйте вручную'); }
+  }
+});
+
+document.getElementById('btnDownload').addEventListener('click', () => {
+  const blob = new Blob([buildText()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'brief.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// 6. Ориентировочный калькулятор: считает по выбранным опциям, без пакетов.
+// Цены берутся из pricing.js — единого источника для сайта и брифа.
+const { PRICE, BUNDLE, FIRST, PROMO, MAX_DISCOUNT, RUSH } = window.CLOUD_PRICING;
+let promoApplied = '';
+
+const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+function radioValue(name) {
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : '';
+}
+function checkedValues(name) {
+  return [...document.querySelectorAll('input[name="' + name + '"]:checked')].map(i => i.value);
+}
+function isSvc(k) { return !!document.querySelector('input[name="svc"][value="' + k + '"]:checked'); }
+
+function calcPrice() {
+  const rowsEl = document.getElementById('calc-rows');
+  const totalEl = document.getElementById('calc-total');
+  const services = [];   // [название, сумма] — участвуют в скидке и срочности
+  const extras = [];     // [название, сумма] — сервисы клиента, без скидки и срочности
+  let priced = 0;
+
+  if (isSvc('lp')) {
+    let p = PRICE.lp.base;
+    const goals = checkedValues('lp_goal');
+    if (goals.some(g => ['продажа', 'подписка', 'запись'].includes(g))) p += PRICE.lp.sales;
+    if (radioValue('lp_design') === 'авторский дизайн с анимациями') p += PRICE.lp.customDesign;
+    if (checkedValues('lp_extra').includes('связка с ботом')) p += PRICE.lp.botLink;
+    p += checkedValues('lp_lang').length * PRICE.lang;
+    const blocks = checkedValues('lp_blocks').length;
+    const extraBlocks = Math.max(0, blocks - PRICE.lp.includedBlocks);
+    services.push(['Одностраничный сайт' + (blocks ? ' (' + blocks + ' бл.)' : ''), p]);
+    if (extraBlocks) services.push(['Дополнительные блоки: ' + extraBlocks + ' × ' + fmt(PRICE.lp.extraBlock), extraBlocks * PRICE.lp.extraBlock]);
+    priced++;
+    if (radioValue('lp_domain') === 'нужно купить') extras.push(['Домен (первый год, ориентир)', PRICE.domain]);
+    if (radioValue('lp_host') === 'нужно подключить') extras.push(['Хостинг сайта (первый год, ориентир)', PRICE.hosting]);
+  }
+
+  if (isSvc('bot')) {
+    let p = PRICE.bot.base;
+    const scen = checkedValues('bot_scen');
+    if (scen.includes('личный кабинет')) p += PRICE.bot.payments;
+    if (checkedValues('bot_crm').some(c => c === 'amoCRM' || c === 'Bitrix24')) p += PRICE.bot.crm;
+    p += Math.max(0, checkedValues('bot_lang').length - 1) * PRICE.lang;
+    services.push(['Telegram-бот', p]);
+    priced++;
+    if (radioValue('bot_host') === 'нужно подключить') extras.push(['Хостинг бота (первый год, ориентир)', PRICE.hosting]);
+  }
+
+  if (isSvc('brand')) {
+    const media = checkedValues('br_media');
+    services.push(['Айдентика и брендинг (логотип и стиль)', PRICE.brand.base]);
+    priced++;
+    media.forEach(m => {
+      const price = PRICE.brand.media[m];
+      if (price) services.push(['Носитель: ' + m, price]);
+    });
+    if (media.includes('соцсети')) {
+      const extraNets = Math.max(0, checkedValues('br_social').length - 1);
+      if (extraNets) services.push(['Соцсети: ещё ' + extraNets + ' × ' + fmt(PRICE.brand.socialExtra), extraNets * PRICE.brand.socialExtra]);
+    }
+    if (media.includes('одежда') && radioValue('br_print') === 'нужна идея принта') {
+      services.push(['Одежда: разработка идеи принта', PRICE.brand.printIdea]);
+    }
+    if (media.includes('меню')) services.push(['Меню (дизайн), от', PRICE.brand.menu]);
+    if (media.includes('3D-мокапы')) services.push(['3D-мокапы — по смете, в сумму не входят', null]);
+  }
+
+
+  if (!priced && !services.length) {
+    rowsEl.innerHTML = '<p class="note">Выберите услуги выше, и здесь появится ориентир.</p>';
+    totalEl.textContent = '—';
+    return;
+  }
+
+  const subtotal = services.reduce((s, [, p]) => s + (p || 0), 0);
+  const bundle = priced >= 3 ? BUNDLE.three : priced === 2 ? BUNDLE.two : 0;
+  const discount = subtotal * bundle;
+  const firstAmt = (subtotal - discount) * FIRST.rate;
+  const promoRate = promoApplied ? PROMO[promoApplied] : 0;
+  const promoAmt = (subtotal - discount - firstAmt) * promoRate;
+  const capAdj = Math.max(0, discount + firstAmt + promoAmt - subtotal * MAX_DISCOUNT);
+  const discounted = subtotal - discount - firstAmt - promoAmt + capAdj;
+  const rushLabel = radioValue('deadline');
+  const rush = RUSH[rushLabel] || 0;
+  const surcharge = discounted * rush;
+  const extrasSum = extras.reduce((s, [, p]) => s + p, 0);
+  const sum = discounted + surcharge + extrasSum;
+
+  let html = services.map(([n, p]) =>
+    '<div class="calc-row"><span>' + n + '</span><span>' + (p === null ? '' : fmt(p)) + '</span></div>'
+  ).join('');
+  if (bundle) html += '<div class="calc-row"><span>Скидка за связку (' + Math.round(bundle * 100) + '%)</span><span>−' + fmt(discount) + '</span></div>';
+  html += '<div class="calc-row"><span>Скидка первым клиентам (' + Math.round(FIRST.rate * 100) + '%)</span><span>−' + fmt(firstAmt) + '</span></div>';
+  if (promoApplied) html += '<div class="calc-row"><span>Промокод ' + promoApplied + ' (' + Math.round(promoRate * 100) + '%)</span><span>−' + fmt(promoAmt) + '</span></div>';
+  if (capAdj > 0) html += '<div class="calc-row"><span>Лимит суммарной скидки (' + Math.round(MAX_DISCOUNT * 100) + '%)</span><span>+' + fmt(capAdj) + '</span></div>';
+  if (rush) html += '<div class="calc-row"><span>Срочность (' + rushLabel + ')</span><span>+' + fmt(surcharge) + '</span></div>';
+  html += extras.map(([n, p]) =>
+    '<div class="calc-row"><span>' + n + '</span><span>' + fmt(p) + '</span></div>'
+  ).join('');
+  rowsEl.innerHTML = html;
+  totalEl.textContent = 'от ' + fmt(sum);
+}
+
+// 7. Промокод
+function applyPromo() {
+  const input = document.getElementById('promo');
+  const msg = document.getElementById('promo-msg');
+  const code = input.value.trim().toUpperCase();
+  if (!code) {
+    promoApplied = '';
+    msg.textContent = '';
+  } else if (PROMO[code]) {
+    promoApplied = code;
+    msg.textContent = 'Промокод применён: −' + Math.round(PROMO[code] * 100) + '%';
+  } else {
+    promoApplied = '';
+    msg.textContent = 'Такого промокода нет';
+  }
+  calcPrice();
+}
+document.getElementById('btnPromo').addEventListener('click', applyPromo);
+document.getElementById('promo').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+});
+
+// 8. Отправка брифа в Google Таблицу
+(function () {
+  const btn = document.getElementById('btnSend');
+  const statusEl = document.getElementById('send-status');
+  const field = title => {
+    const el = document.querySelector('.txt[data-title="' + title + '"]');
+    return el ? el.value.trim() : '';
+  };
+  btn.addEventListener('click', () => {
+    const contact = field('Контакт');
+    if (!contact) {
+      statusEl.textContent = 'Укажите контакт в начале брифа, чтобы мы могли ответить.';
+      document.querySelector('.txt[data-title="Контакт"]').focus();
+      return;
+    }
+    const services = [...document.querySelectorAll('input[name="svc"]:checked')].map(cb => cb.parentElement.textContent.trim()).join(', ');
+    const payload = {
+      source: 'бриф',
+      name: field('Имя или компания'),
+      contact,
+      message: field('Комментарий'),
+      services,
+      estimate: document.getElementById('calc-total').textContent,
+      brief: buildText(),
+      pairs: collectPairs(),
+      calc: collectCalc()
+    };
+    btn.disabled = true;
+    btn.textContent = 'Отправляем…';
+    statusEl.textContent = '';
+    window.cloudSendLead(payload)
+      .then(r => {
+        if (r && r.demo) {
+          const output = document.getElementById('out');
+          output.value = payload.brief;
+          output.classList.remove('hidden');
+        }
+        statusEl.textContent = r && r.demo
+          ? 'Бриф готов. Скопируйте ответы или скачайте файл, чтобы передать их студии.'
+          : 'Спасибо! Бриф у нас, ответим в течение рабочего дня.';
+      })
+      .catch(e => { statusEl.textContent = (e && e.userMessage) || 'Не получилось отправить. Проверьте интернет и попробуйте ещё раз.'; })
+      .then(() => { btn.disabled = false; btn.textContent = 'Собрать бриф'; });
+  });
+})();
+
+refreshConditions();
+updateProgress();
+calcPrice();
+// 9. Прогноз сбоку повторяет итог расчёта
+(function () {
+  const src = document.getElementById('calc-total');
+  const dst = document.getElementById('side-total');
+  const copy = () => { dst.textContent = src.textContent; };
+  new MutationObserver(copy).observe(src, { childList: true, characterData: true, subtree: true });
+  copy();
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
